@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Copy Evaluator Panel</title>
+<style>
+body{
+  margin:0;
+  font-family:'Segoe UI',sans-serif;
+  background:linear-gradient(270deg,#000,#1a1500,#000,#332800);
+  background-size:400% 400%;
+  animation:goldMove 8s ease infinite;
+  color:#fff;
+}
+@keyframes goldMove{
+  0%{background-position:0 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0 50%}
+}
+.ev-wrap{
+  max-width:1100px;
+  margin:auto;
+  padding:60px 20px;
+  text-align:center;
+}
+.ev-title{
+  color:gold;
+  font-size:42px;
+  font-weight:800;
+  margin-bottom:10px;
+}
+.ev-sub{
+  color:#ddd;
+  font-size:18px;
+  margin-bottom:35px;
+}
+.ev-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:25px;
+}
+.ev-card{
+  background:rgba(0,0,0,.55);
+  border:1px solid rgba(255,215,0,.3);
+  padding:25px;
+  border-radius:18px;
+  text-align:left;
+}
+label{
+  display:block;
+  color:gold;
+  font-size:14px;
+  margin-top:12px;
+  margin-bottom:6px;
+  font-weight:600;
+}
+input,select{
+  width:100%;
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #444;
+  background:#000;
+  color:#fff;
+  box-sizing:border-box;
+}
+.ev-btn{
+  margin-top:30px;
+  padding:14px 40px;
+  border:none;
+  border-radius:12px;
+  background:linear-gradient(135deg,gold,#ffb700);
+  color:#000;
+  font-weight:800;
+  cursor:pointer;
+}
+@media(max-width:768px){
+  .ev-grid{grid-template-columns:1fr}
+  .ev-title{font-size:30px}
+}
+</style>
+</head>
+<body>
+
+<div class="ev-wrap">
+  <div class="ev-title">Test Copy Evaluator Panel 📄</div>
+  <div class="ev-sub">Upload evaluated answer sheets efficiently ⚡</div>
+
+  <form id="evForm">
+    <div class="ev-grid">
+      <div class="ev-card">
+        <label>Full Name</label>
+        <input type="text" id="name" required>
+
+        <label>Email</label>
+        <input type="email" id="email" required>
+
+        <label>Course</label>
+        <select id="course" required>
+          <option value="">Select Course</option>
+          <option value="CA Inter">CA Inter</option>
+          <option value="CA Foundation">CA Foundation</option>
+        </select>
+
+        <label>Subject</label>
+        <select id="subject" required>
+          <option value="">Select Course First</option>
+        </select>
+      </div>
+
+      <div class="ev-card">
+        <label>Test Type</label>
+        <select id="testType" required>
+          <option>Full Mock Test 1</option>
+          <option>Full Mock Test 2</option>
+          <option>Full Mock Test 3</option>
+          <option>Full Mock Test 4</option>
+          <option>Portion Wise Test 1</option>
+          <option>Portion Wise Test 2</option>
+          <option>Portion Wise Test 3</option>
+        </select>
+
+        <label>Copies Checked</label>
+        <input type="number" id="copies" min="1" required>
+
+        <label>Upload Files (PDF / ZIP / Multiple)</label>
+        <input type="file" id="copyFile" multiple required>
+      </div>
+    </div>
+
+    <button class="ev-btn" id="submitBtn" type="submit">Submit</button>
+  </form>
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbykgY7-NlvFokgxmiIla_-kmLxmOlSxNFbuwSHkTHoIfXcV-gskn486GrtCKntV6kixGw/exec";
+
+const subjects = {
+  "CA Inter": [
+    "Advance Accounting",
+    "Corporate and Other Laws",
+    "Taxation",
+    "Cost and Management Accounting",
+    "Auditing and Ethics",
+    "Financial Management and Strategic Management"
+  ],
+  "CA Foundation": [
+    "Accounting",
+    "Business Laws",
+    "Quantitative Aptitude",
+    "Business Economics"
+  ]
+};
+
+const form = document.getElementById("evForm");
+const courseEl = document.getElementById("course");
+const subjectEl = document.getElementById("subject");
+const submitBtn = document.getElementById("submitBtn");
+
+courseEl.addEventListener("change", function () {
+  subjectEl.innerHTML = '<option value="">Select Subject</option>';
+  (subjects[this.value] || []).forEach(subject => {
+    const option = document.createElement("option");
+    option.value = subject;
+    option.textContent = subject;
+    subjectEl.appendChild(option);
+  });
+});
+
+form.addEventListener("submit", async function (e) {
+  e.preventDefault();
+
+  const files = document.getElementById("copyFile").files;
+  if (!files.length) {
+    alert("Please upload files");
+    return;
+  }
+
+  submitBtn.innerText = "Uploading...";
+  submitBtn.disabled = true;
+
+  const formData = new FormData();
+  formData.append("name", document.getElementById("name").value.trim());
+  formData.append("email", document.getElementById("email").value.trim());
+  formData.append("course", courseEl.value);
+  formData.append("subject", subjectEl.value);
+  formData.append("testType", document.getElementById("testType").value);
+  formData.append("copies", document.getElementById("copies").value);
+
+  const filePromises = [];
+
+  for (let file of files) {
+    filePromises.push(new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = function () {
+        resolve({
+          fileName: file.name,
+          mimeType: file.type || "application/octet-stream",
+          fileData: reader.result.split(",")[1]
+        });
+      };
+      reader.readAsDataURL(file);
+    }));
+  }
+
+  const uploadedFiles = await Promise.all(filePromises);
+  formData.append("files", JSON.stringify(uploadedFiles));
+
+  fetch(API_URL, {
+    method: "POST",
+    mode: "no-cors",
+    body: formData
+  })
+  .then(() => {
+    alert("Files submitted successfully ✅");
+    form.reset();
+    subjectEl.innerHTML = '<option value="">Select Course First</option>';
+  })
+  .catch(err => {
+    console.error(err);
+    alert("Upload failed ❌");
+  })
+  .finally(() => {
+    submitBtn.innerText = "Submit";
+    submitBtn.disabled = false;
+  });
+});
+</script>
+
+</body>
+</html>
